@@ -14,6 +14,8 @@ import loginRoutes from './routes/login.routes';
 import transaccion from './routes/transaccion.routes';
 import orden from './routes/orden.routes';
 import stock from './routes/stock.routes';
+import activityLogs from './routes/activityLog.routes';
+import gourmetRoutes from './routes/gourmet.routes';
 
 // --- Inicialización de Express ---
 const app = express();
@@ -169,6 +171,8 @@ app.use(loginRoutes);
 app.use(transaccion);
 app.use(orden);
 app.use(stock);
+app.use(activityLogs);
+app.use(gourmetRoutes);
 
 // --- Celebrate errores ---
 app.use(celebrateErrors());

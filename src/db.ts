@@ -1,20 +1,3 @@
-// import { DataSource, DataSourceOptions } from "typeorm";
-// import { User } from "./entities/User";
-
-
-// export const AppDataSource: DataSourceOptions = {
-//   type: "mysql",
-//   host: "auth-db1050.hstgr.io",
-//   port: 3306,
-//   username: "u805022007_root",
-//   password: "Foodmix2025$",
-//   database: "u805022007_foodmix",
-//   entities: [],
-//   logging: true,
-//   synchronize: true,
-// }
-
-
 // src/data-source.ts
 import "reflect-metadata";
 import { DataSource } from "typeorm";
@@ -27,15 +10,18 @@ import { StockMovement } from "./entities/StockMovement";
 import { StockLoss } from "./entities/StockLoss";
 import { Expense } from "./entities/Expense";
 import { ExtraIncome } from "./entities/ExtraIncome";
+import { AdminActivityLog } from "./entities/AdminActivityLog";
+import { GourmetClient } from "./entities/GourmetClient";
+import { GourmetConfig } from "./entities/GourmetConfig";
 
 export const AppDataSource = new DataSource({
   type: "mysql",
-  host: "auth-db1050.hstgr.io",
-  port: 3306,
-  username: "u805022007_root",
-  password: "Foodmix2025$",
-  database: "u805022007_foodmix",
-  entities: [User, StockProduct, StockPurchase, StockPurchaseItem, DishRecipe, StockMovement, StockLoss, Expense, ExtraIncome], // acá van tus entidades
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT || 3306),
+  username: process.env.DB_USERNAME,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_DATABASE,
+  entities: [User, StockProduct, StockPurchase, StockPurchaseItem, DishRecipe, StockMovement, StockLoss, Expense, ExtraIncome, AdminActivityLog, GourmetClient, GourmetConfig], // acá van tus entidades
   logging: true,
   synchronize: true,
 });

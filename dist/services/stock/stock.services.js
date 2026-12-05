@@ -22,8 +22,15 @@ const ExtraIncome_1 = require("../../entities/ExtraIncome");
 const toNumber = (v) => Number(v || 0);
 const fmt = (n) => Math.round(n * 1000) / 1000;
 // Factor de conversión del costo: cost_price está por unidad de presentación.
-// Para kg/weight (stock en gramos) se divide por 1000 para obtener costo por gramo.
-const costFactorFor = (unitType) => unitType === 'kg' || unitType === 'weight' ? 1000 : 1;
+// - kg/weight (stock en gramos): se divide por 1000 para obtener costo por gramo.
+// - package (stock en unidades sueltas): se divide por las unidades que trae el paquete.
+const costFactorFor = (unitType, unitsPerPackage) => {
+    if (unitType === 'kg' || unitType === 'weight')
+        return 1000;
+    if (unitType === 'package')
+        return Math.max(1, toNumber(unitsPerPackage) || 1);
+    return 1;
+};
 // Indica si el producto se maneja por peso (gramos) o por volumen (ml) o unidades
 const isWeightLike = (unitType) => unitType === 'kg' || unitType === 'g' || unitType === 'weight';
 exports.isWeightLike = isWeightLike;
@@ -385,8 +392,8 @@ const listLosses = (month, year) => __awaiter(void 0, void 0, void 0, function* 
     }
     const losses = yield query.getMany();
     return losses.map(l => {
-        var _a, _b, _c, _d;
-        return (Object.assign(Object.assign({}, l), { quantity: toNumber(l.quantity), product_name: (_a = l.product) === null || _a === void 0 ? void 0 : _a.name, product_unit_type: (_b = l.product) === null || _b === void 0 ? void 0 : _b.unit_type, estimated_cost: fmt(toNumber(l.quantity) * (toNumber((_c = l.product) === null || _c === void 0 ? void 0 : _c.cost_price) / costFactorFor((_d = l.product) === null || _d === void 0 ? void 0 : _d.unit_type))) }));
+        var _a, _b, _c, _d, _e, _f;
+        return (Object.assign(Object.assign({}, l), { quantity: toNumber(l.quantity), product_name: (_a = l.product) === null || _a === void 0 ? void 0 : _a.name, product_unit_type: (_b = l.product) === null || _b === void 0 ? void 0 : _b.unit_type, product_units_per_package: (_c = l.product) === null || _c === void 0 ? void 0 : _c.units_per_package, estimated_cost: fmt(toNumber(l.quantity) * (toNumber((_d = l.product) === null || _d === void 0 ? void 0 : _d.cost_price) / costFactorFor((_e = l.product) === null || _e === void 0 ? void 0 : _e.unit_type, (_f = l.product) === null || _f === void 0 ? void 0 : _f.units_per_package))) }));
     });
 });
 exports.listLosses = listLosses;
@@ -417,7 +424,7 @@ const createLoss = (data) => __awaiter(void 0, void 0, void 0, function* () {
             reference_id: String(loss.id),
             note: `Pérdida: ${data.reason || 'Sin motivo'}`,
         }));
-        return Object.assign(Object.assign({}, loss), { quantity: qty, product_name: product.name, product_unit_type: product.unit_type, estimated_cost: fmt(qty * (toNumber(product.cost_price) / costFactorFor(product.unit_type))) });
+        return Object.assign(Object.assign({}, loss), { quantity: qty, product_name: product.name, product_unit_type: product.unit_type, product_units_per_package: product.units_per_package, estimated_cost: fmt(qty * (toNumber(product.cost_price) / costFactorFor(product.unit_type, product.units_per_package))) });
     }));
 });
 exports.createLoss = createLoss;
@@ -479,7 +486,7 @@ const updateLoss = (id, data) => __awaiter(void 0, void 0, void 0, function* () 
             }
         }
         const updated = yield lossRepo.save(Object.assign(Object.assign({}, loss), { product_id: data.product_id, quantity: newQty, reason: data.reason || '', loss_date: data.loss_date }));
-        return Object.assign(Object.assign({}, updated), { quantity: newQty, product_name: newProduct.name, product_unit_type: newProduct.unit_type, estimated_cost: fmt(newQty * (toNumber(newProduct.cost_price) / costFactorFor(newProduct.unit_type))) });
+        return Object.assign(Object.assign({}, updated), { quantity: newQty, product_name: newProduct.name, product_unit_type: newProduct.unit_type, product_units_per_package: newProduct.units_per_package, estimated_cost: fmt(newQty * (toNumber(newProduct.cost_price) / costFactorFor(newProduct.unit_type, newProduct.units_per_package))) });
     }));
 });
 exports.updateLoss = updateLoss;
@@ -723,7 +730,7 @@ const getRangeReport = (from, to) => __awaiter(void 0, void 0, void 0, function*
             spendByProduct[id].total_cost = fmt(spendByProduct[id].total_cost + cost);
         });
     });
-    const totalLossValue = fmt(losses.reduce((s, l) => { var _a, _b; return s + toNumber(l.quantity) * (toNumber((_a = l.product) === null || _a === void 0 ? void 0 : _a.cost_price) / costFactorFor((_b = l.product) === null || _b === void 0 ? void 0 : _b.unit_type)); }, 0));
+    const totalLossValue = fmt(losses.reduce((s, l) => { var _a, _b, _c; return s + toNumber(l.quantity) * (toNumber((_a = l.product) === null || _a === void 0 ? void 0 : _a.cost_price) / costFactorFor((_b = l.product) === null || _b === void 0 ? void 0 : _b.unit_type, (_c = l.product) === null || _c === void 0 ? void 0 : _c.units_per_package)); }, 0));
     const totalExpenses = fmt(expenses.reduce((s, e) => s + toNumber(e.amount), 0));
     return {
         from,

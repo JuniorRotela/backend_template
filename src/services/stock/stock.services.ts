@@ -12,9 +12,13 @@ const toNumber = (v: any): number => Number(v || 0);
 const fmt = (n: number): number => Math.round(n * 1000) / 1000;
 
 // Factor de conversión del costo: cost_price está por unidad de presentación.
-// Para kg/weight (stock en gramos) se divide por 1000 para obtener costo por gramo.
-const costFactorFor = (unitType?: string): number =>
-  unitType === 'kg' || unitType === 'weight' ? 1000 : 1;
+// - kg/weight (stock en gramos): se divide por 1000 para obtener costo por gramo.
+// - package (stock en unidades sueltas): se divide por las unidades que trae el paquete.
+const costFactorFor = (unitType?: string, unitsPerPackage?: number): number => {
+  if (unitType === 'kg' || unitType === 'weight') return 1000;
+  if (unitType === 'package') return Math.max(1, toNumber(unitsPerPackage) || 1);
+  return 1;
+};
 
 // Indica si el producto se maneja por peso (gramos) o por volumen (ml) o unidades
 export const isWeightLike = (unitType?: string): boolean =>
@@ -480,7 +484,8 @@ export const listLosses = async (month?: number, year?: number): Promise<any[]> 
     quantity: toNumber(l.quantity),
     product_name: l.product?.name,
     product_unit_type: l.product?.unit_type,
-    estimated_cost: fmt(toNumber(l.quantity) * (toNumber(l.product?.cost_price) / costFactorFor(l.product?.unit_type))),
+    product_units_per_package: l.product?.units_per_package,
+    estimated_cost: fmt(toNumber(l.quantity) * (toNumber(l.product?.cost_price) / costFactorFor(l.product?.unit_type, l.product?.units_per_package))),
   }));
 };
 
@@ -525,7 +530,8 @@ export const createLoss = async (data: {
       quantity: qty,
       product_name: product.name,
       product_unit_type: product.unit_type,
-      estimated_cost: fmt(qty * (toNumber(product.cost_price) / costFactorFor(product.unit_type))),
+      product_units_per_package: product.units_per_package,
+      estimated_cost: fmt(qty * (toNumber(product.cost_price) / costFactorFor(product.unit_type, product.units_per_package))),
     };
   });
 };
@@ -608,7 +614,8 @@ export const updateLoss = async (id: number, data: {
       quantity: newQty,
       product_name: newProduct.name,
       product_unit_type: newProduct.unit_type,
-      estimated_cost: fmt(newQty * (toNumber(newProduct.cost_price) / costFactorFor(newProduct.unit_type))),
+      product_units_per_package: newProduct.units_per_package,
+      estimated_cost: fmt(newQty * (toNumber(newProduct.cost_price) / costFactorFor(newProduct.unit_type, newProduct.units_per_package))),
     };
   });
 };
@@ -875,7 +882,7 @@ export const getRangeReport = async (from: string, to: string): Promise<any> => 
     });
   });
 
-  const totalLossValue = fmt(losses.reduce((s, l) => s + toNumber(l.quantity) * (toNumber(l.product?.cost_price) / costFactorFor(l.product?.unit_type)), 0));
+  const totalLossValue = fmt(losses.reduce((s, l) => s + toNumber(l.quantity) * (toNumber(l.product?.cost_price) / costFactorFor(l.product?.unit_type, l.product?.units_per_package)), 0));
   const totalExpenses = fmt(expenses.reduce((s, e) => s + toNumber(e.amount), 0));
 
   return {

@@ -18,6 +18,8 @@ const login_routes_1 = __importDefault(require("./routes/login.routes"));
 const transaccion_routes_1 = __importDefault(require("./routes/transaccion.routes"));
 const orden_routes_1 = __importDefault(require("./routes/orden.routes"));
 const stock_routes_1 = __importDefault(require("./routes/stock.routes"));
+const activityLog_routes_1 = __importDefault(require("./routes/activityLog.routes"));
+const gourmet_routes_1 = __importDefault(require("./routes/gourmet.routes"));
 // --- Inicialización de Express ---
 const app = (0, express_1.default)();
 exports.app = app;
@@ -123,6 +125,8 @@ app.use(login_routes_1.default);
 app.use(transaccion_routes_1.default);
 app.use(orden_routes_1.default);
 app.use(stock_routes_1.default);
+app.use(activityLog_routes_1.default);
+app.use(gourmet_routes_1.default);
 // --- Celebrate errores ---
 app.use((0, celebrate_1.errors)());
 // --- Middleware global de errores ---
