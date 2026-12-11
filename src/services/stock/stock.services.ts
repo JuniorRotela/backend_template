@@ -650,7 +650,7 @@ export const deleteLoss = async (id: number): Promise<boolean> => {
 };
 
 // ─── Gastos operativos ────────────────────────────────────────
-export const listExpenses = async (month?: number, year?: number): Promise<any[]> => {
+export const listExpenses = async (month?: number, year?: number, hasInvoice?: boolean): Promise<any[]> => {
   const repo = AppDataSource.getRepository(Expense);
   let query = repo
     .createQueryBuilder('e')
@@ -659,6 +659,12 @@ export const listExpenses = async (month?: number, year?: number): Promise<any[]
 
   if (month && year) {
     query = query.where('MONTH(e.expense_date) = :month AND YEAR(e.expense_date) = :year', { month, year });
+  }
+
+  if (hasInvoice === true || hasInvoice === false) {
+    query = month && year
+      ? query.andWhere('e.has_invoice = :hasInvoice', { hasInvoice })
+      : query.where('e.has_invoice = :hasInvoice', { hasInvoice });
   }
 
   const expenses = await query.getMany();
@@ -671,14 +677,19 @@ export const createExpense = async (data: {
   amount: number;
   expense_date: string;
   notes?: string;
+  has_invoice?: boolean;
+  invoice_number?: string | null;
 }): Promise<Expense> => {
   const repo = AppDataSource.getRepository(Expense);
+  const hasInvoice = data.has_invoice === true;
   const expense = repo.create({
     description: data.description,
     category: (data.category || 'otros') as Expense['category'],
     amount: fmt(toNumber(data.amount)),
     expense_date: data.expense_date,
     notes: data.notes || '',
+    has_invoice: hasInvoice,
+    invoice_number: hasInvoice ? data.invoice_number?.trim() || null : null,
   });
   return repo.save(expense);
 };
@@ -687,8 +698,14 @@ export const updateExpense = async (id: number, data: Partial<Expense>): Promise
   const repo = AppDataSource.getRepository(Expense);
   const expense = await repo.findOneBy({ id });
   if (!expense) return null;
-  if (data.amount !== undefined) data.amount = fmt(toNumber(data.amount));
-  Object.assign(expense, data);
+  const updateData = { ...data };
+  if (updateData.amount !== undefined) updateData.amount = fmt(toNumber(updateData.amount));
+  if (updateData.has_invoice === false) {
+    updateData.invoice_number = null;
+  } else if (typeof updateData.invoice_number === 'string') {
+    updateData.invoice_number = updateData.invoice_number.trim() || null;
+  }
+  Object.assign(expense, updateData);
   return repo.save(expense);
 };
 

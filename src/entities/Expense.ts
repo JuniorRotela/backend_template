@@ -17,6 +17,12 @@ export class Expense {
   @Column({ type: 'decimal', precision: 14, scale: 2, default: 0 })
   amount: number;
 
+  @Column({ type: 'boolean', default: false })
+  has_invoice: boolean;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  invoice_number: string | null;
+
   @Column({ type: 'date' })
   expense_date: string;
 

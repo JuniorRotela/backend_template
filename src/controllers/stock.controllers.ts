@@ -347,10 +347,12 @@ export const deleteExtraIncome = async (req: Request, res: Response) => {
 // ─── Gastos operativos ────────────────────────────────────────
 export const getExpenses = async (req: Request, res: Response) => {
   try {
-    const { month, year } = req.query;
+    const { month, year, hasInvoice } = req.query;
+    const invoiceFilter = hasInvoice === 'true' ? true : hasInvoice === 'false' ? false : undefined;
     const expenses = await stock.listExpenses(
       month ? parseInt(month as string, 10) : undefined,
-      year ? parseInt(year as string, 10) : undefined
+      year ? parseInt(year as string, 10) : undefined,
+      invoiceFilter
     );
     res.json(expenses);
   } catch (error: any) {
